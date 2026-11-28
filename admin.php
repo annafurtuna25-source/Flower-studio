@@ -1,5 +1,39 @@
 <?php
 
+require_once __DIR__ . '/backend/src/config/database.php';
+require_once __DIR__ . '/backend/src/middleware/AuthMiddleware.php';
+
+// Verificarea autentificarii
+
+try {
+
+    $adminUser = AuthMiddleware::requireAuth(
+        getConnection()
+    );
+
+} catch (RuntimeException $e) {
+
+    if ((int) $e->getCode() === 401) {
+
+        header('Location: login.php');
+        exit;
+
+    }
+
+    throw $e;
+}
+
+// Verificarea rolului
+
+if ($adminUser['rol'] !== 'admin') {
+
+    header('Location: profile.php');
+    exit;
+
+}
+
+header('Cache-Control: no-store');
+
 require __DIR__ . '/src/lib/produse_mock.php';
 
 $clienti = [

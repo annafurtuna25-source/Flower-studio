@@ -14,6 +14,7 @@ class ErrorHandler
             404 => 'NOT_FOUND',
             405 => 'METHOD_NOT_ALLOWED',
             409 => 'CONFLICT',
+            429 => 'TOO_MANY_REQUESTS',
             500 => 'INTERNAL_ERROR'
         ];
 
@@ -74,7 +75,11 @@ class ErrorHandler
             }
         }
 
-        error_log($e->getMessage());
+        // Log securizat, fara date sensibile
+        error_log(
+            '[Flower Studio] Eroare interna: ' .
+            get_class($e)
+        );
 
         self::send(
             500,
