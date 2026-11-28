@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ro">
 
@@ -13,7 +12,8 @@
         <?= htmlspecialchars($pageTitle ?? 'Flower Studio') ?>
     </title>
 
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet"
+          href="/Flower-studio/css/style.css">
 
 </head>
 
@@ -25,7 +25,11 @@
 
     <?php require __DIR__ . '/../components/footer.php'; ?>
 
-    <script src="js/script.js"></script>
+    <script src="/Flower-studio/js/api.js"></script>
+
+    <script src="/Flower-studio/js/script.js"></script>
+
+    <script src="/Flower-studio/js/catalog.js"></script>
 
 </body>
 

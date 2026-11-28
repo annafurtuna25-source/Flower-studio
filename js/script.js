@@ -1,54 +1,4 @@
-
 document.addEventListener("DOMContentLoaded", function () {
-
-    // Filtrarea produselor dupa pret
-
-    const filterButtons = document.querySelectorAll(".filter-btn");
-    const productCards = document.querySelectorAll(".product-card");
-
-    filterButtons.forEach(button => {
-
-        button.addEventListener("click", function () {
-
-            filterButtons.forEach(btn => {
-                btn.classList.remove("active");
-            });
-
-            this.classList.add("active");
-
-            const filter = this.dataset.filter;
-
-            productCards.forEach(card => {
-
-                const price = Number(card.dataset.price);
-
-                let visible = false;
-
-                if (filter === "all") {
-                    visible = true;
-                }
-
-                if (filter === "under500" && price < 500) {
-                    visible = true;
-                }
-
-                if (filter === "500to700" &&
-                    price >= 500 && price <= 700) {
-                    visible = true;
-                }
-
-                if (filter === "over700" && price > 700) {
-                    visible = true;
-                }
-
-                card.hidden = !visible;
-
-            });
-
-        });
-
-    });
-
 
     // Selectarea cantitatii
 
@@ -65,7 +15,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
             const total = price * Number(quantity.value);
 
-            totalPrice.textContent = total.toFixed(2) + " MDL";
+            totalPrice.textContent =
+                total.toFixed(2) + " MDL";
 
         }
 
@@ -95,7 +46,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
     }
 
-
     // Butonul pentru cos
 
     const addToCart = document.getElementById("addToCart");
@@ -113,7 +63,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
     }
 
-
     // Butonul pentru favorite
 
     const favoriteButton = document.getElementById("favoriteButton");
@@ -122,7 +71,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
         favoriteButton.addEventListener("click", function () {
 
-            const active = this.classList.toggle("favorite-active");
+            const active =
+                this.classList.toggle("favorite-active");
 
             this.setAttribute("aria-pressed", String(active));
 
@@ -134,7 +84,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
     }
 
-
     // Navigarea intre sectiunile profilului
 
     const profileTabs = document.querySelectorAll(".profile-tab");
@@ -145,7 +94,9 @@ document.addEventListener("DOMContentLoaded", function () {
         tab.addEventListener("click", function () {
 
             profileTabs.forEach(item => {
+
                 item.classList.remove("active");
+
             });
 
             this.classList.add("active");
@@ -159,7 +110,6 @@ document.addEventListener("DOMContentLoaded", function () {
         });
 
     });
-
 
     // Formularul profilului
 

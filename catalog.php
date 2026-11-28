@@ -1,7 +1,4 @@
-
 <?php
-
-require __DIR__ . '/src/lib/produse_mock.php';
 
 $pageTitle = 'Catalog - Flower Studio';
 
@@ -30,6 +27,32 @@ ob_start();
 
         </div>
 
+        <div class="catalog-controls">
+
+            <input
+                type="search"
+                id="searchProducts"
+                placeholder="Caută un buchet..."
+            >
+
+            <select id="categoryFilter">
+
+                <option value="">Toate categoriile</option>
+
+            </select>
+
+            <select id="sortProducts">
+
+                <option value="">Sortare implicită</option>
+                <option value="name-asc">Denumire A–Z</option>
+                <option value="name-desc">Denumire Z–A</option>
+                <option value="price-asc">Preț crescător</option>
+                <option value="price-desc">Preț descrescător</option>
+
+            </select>
+
+        </div>
+
         <div class="filters">
 
             <button class="filter-btn active" data-filter="all">
@@ -50,82 +73,39 @@ ob_start();
 
         </div>
 
-        <div class="products-grid">
+        <div id="catalogLoading" class="catalog-state" role="status">
+            Se încarcă produsele...
+        </div>
 
-            <?php foreach ($produse as $produs): ?>
+        <div id="catalogError" class="catalog-state" hidden>
 
-                <?php if (!$produs['activ']) continue; ?>
+            <p id="catalogErrorMessage"></p>
 
-                <article class="product-card"
-                         data-price="<?= $produs['pret_lei'] ?>">
+            <button id="retryProducts" class="btn">
+                Reîncearcă
+            </button>
 
-                    <div class="product-image">
+        </div>
 
-                        <?php if ($produs['recomandat']): ?>
+        <div id="catalogEmpty" class="catalog-state" hidden>
+            Nu au fost găsite produse.
+        </div>
 
-                            <span class="product-badge">
-                                Recomandat
-                            </span>
+        <p id="productsCount" class="products-count"></p>
 
-                        <?php endif; ?>
+        <div class="products-grid" id="productsGrid"></div>
 
-                        <a href="produs.php?id=<?= $produs['id_produs'] ?>">
+        <div id="catalogPagination" class="catalog-pagination" hidden>
 
-                            <img
-                                src="<?= htmlspecialchars($produs['imagine']) ?>"
-                                alt="<?= htmlspecialchars($produs['denumire']) ?>"
-                            >
+            <button id="prevPage" class="btn">
+                ← Anterior
+            </button>
 
-                        </a>
+            <span id="pageInfo"></span>
 
-                    </div>
-
-                    <div class="product-info">
-
-                        <h3>
-                            <a href="produs.php?id=<?= $produs['id_produs'] ?>">
-                                <?= htmlspecialchars($produs['denumire']) ?>
-                            </a>
-                        </h3>
-
-                        <p>
-                            <?= htmlspecialchars($produs['descriere']) ?>
-                        </p>
-
-                        <p class="occasion">
-                            <?= htmlspecialchars($produs['ocazie']) ?>
-                        </p>
-
-                        <p class="price">
-                            <?= number_format($produs['pret_lei'], 2) ?> MDL
-                        </p>
-
-                        <?php if ($produs['stoc'] > 0): ?>
-
-                            <span class="stock">
-                                În stoc
-                            </span>
-
-                        <?php else: ?>
-
-                            <span class="out-of-stock">
-                                Indisponibil
-                            </span>
-
-                        <?php endif; ?>
-
-                        <a href="produs.php?id=<?= $produs['id_produs'] ?>"
-                           class="btn product-detail-btn">
-
-                            Vezi detalii
-
-                        </a>
-
-                    </div>
-
-                </article>
-
-            <?php endforeach; ?>
+            <button id="nextPage" class="btn">
+                Următor →
+            </button>
 
         </div>
 
@@ -138,4 +118,5 @@ ob_start();
 $content = ob_get_clean();
 
 require __DIR__ . '/src/app/layout.php';
+
 ?>
