@@ -1,96 +1,150 @@
-# Flower Studio – Back-end
+## Laboratorul 7.2 – Baza de date
 
-## Descrierea proiectului
+### Configurarea bazei de date
 
-Flower Studio este o aplicație web destinată comercializării
-florilor și buchetelor online, care permite clienților să
-vizualizeze produsele, să plaseze comenzi și să personalizeze
-propriile buchete.
+Proiectul Flower Studio utilizează MariaDB prin XAMPP.
+Baza de date se numește flower_studio.
+Conexiunea dintre PHP și baza de date se realizează prin PDO.
+Configurarea conexiunii este preluată din fișierul .env.
 
-## Tehnologii utilizate
+### Rularea migrației
 
-- PHP
-- MySQL
-- Apache
-- XAMPP
-- HTML, CSS și JavaScript
-- Git și GitHub
+1. Pornește Apache și MySQL din XAMPP.
+2. Accesează http://localhost/phpmyadmin/
+3. Creează baza de date flower_studio.
+4. Selectează baza de date și accesează Importă.
+5. Importă fișierul database/migrations/001_create_tables.sql.
 
-## Arhitectura back-end
+Migrația creează 21 de tabele și 34 de chei străine.
 
-Back-end-ul este organizat pe straturi:
+### Rularea scriptului seed
 
-- routes – definirea rutelor API;
-- controllers – gestionarea cererilor și răspunsurilor HTTP;
-- services – logica aplicației;
-- repositories – accesul la date;
-- config – configurarea aplicației;
-- database – migrații și date de test.
+1. Selectează baza de date flower_studio.
+2. Accesează secțiunea Importă.
+3. Importă fișierul database/seeds/001_seed_data.sql.
 
-## Instrucțiuni de pornire
+Scriptul introduce date de test și utilizează
+ON DUPLICATE KEY UPDATE pentru a evita duplicarea
+înregistrărilor existente.
 
-1. Instalați XAMPP.
-2. Plasați proiectul Flower-studio în folderul C:/xampp/htdocs/.
-3. Copiați fișierul .env.example în .env.
-4. Configurați variabilele de mediu.
-5. Porniți Apache din XAMPP Control Panel.
-6. Accesați adresa:
+### Endpoint-uri CRUD
 
-http://localhost/Flower-studio/backend/health
-
-Răspunsul așteptat:
-
-{"status":"ok"}
-
-## Variabile de mediu
-
-Configurarea aplicației este realizată prin fișierul .env.
-Modelul de configurare este disponibil în .env.example.
-
-Fișierul .env este exclus din Git prin .gitignore,
-pentru a proteja informațiile de configurare.
-
-## Endpoint-uri implementate
-
-| Metodă | URL | Descriere | Cod HTTP |
-|--------|-----|-----------|----------|
+| Metodă | Endpoint | Descriere | Cod HTTP |
+|---|---|---|---|
 | GET | /health | Verificarea serverului | 200 |
-| GET | /produse | Lista tuturor produselor | 200 |
-| GET | /produse/1 | Produs existent după ID | 200 |
-| GET | /produse/999 | Produs inexistent | 404 |
+| GET | /produse | Lista produselor | 200 |
+| GET | /produse/:id | Produs după ID | 200, 404 |
+| POST | /produse | Adăugarea unui produs | 201 |
+| PUT | /produse/:id | Modificarea unui produs | 200 |
+| DELETE | /produse/:id | Ștergerea unui produs | 200 |
 
-## Endpoint-uri planificate
+### Testarea API
 
-| Metodă | URL | Utilizator | Descriere |
-|--------|-----|------------|-----------|
-| POST | /produse | Admin | Adăugare produs |
-| PUT | /produse/:id | Admin | Editare produs |
-| DELETE | /produse/:id | Admin | Ștergere produs |
-| POST | /auth/register | Client | Înregistrare |
-| POST | /auth/login | Client/Admin | Autentificare |
-| GET | /comenzi | Admin | Lista comenzilor |
-| POST | /comenzi | Client | Crearea unei comenzi |
+Operațiile CRUD au fost testate prin Postman și PowerShell.
+Rezultatele au fost verificate în phpMyAdmin.
 
-## Testarea API
+- GET: 200 OK
+- POST: 201 Created
+- PUT: 200 OK
+- DELETE: 200 OK
+- Produs inexistent: 404 Not Found
 
-Endpoint-urile au fost testate utilizând curl:
+Datele produselor sunt preluate din baza de date reală,
+nu dintr-un array cu date mock.
+## API REST – Flower Studio
 
-curl.exe -i http://localhost/Flower-studio/backend/produse
+Backend-ul aplicației este dezvoltat în PHP și conectat
+la baza de date MySQL flower_studio.
 
-curl.exe -i http://localhost/Flower-studio/backend/produse/1
+### Adresa API
 
-curl.exe -i http://localhost/Flower-studio/backend/produse/999
+http://localhost/Flower-studio/backend
 
-Rezultatele testării:
+### Endpoint-uri principale
 
-- Lista produselor: 200 OK.
-- Produs existent: 200 OK.
-- Produs inexistent: 404 Not Found.
+| Metoda | Endpoint | Descriere |
+|---|---|---|
+| GET | /health | Verificarea serverului |
+| GET | /produse | Lista produselor |
+| GET | /produse/{id} | Detalii produs |
+| POST | /produse | Adăugare produs |
+| PUT | /produse/{id} | Modificare produs |
+| PATCH | /produse/{id} | Actualizare parțială |
+| DELETE | /produse/{id} | Ștergere produs |
+| GET | /categorii | Lista categoriilor |
+| GET | /flori | Lista florilor |
+| GET | /categorii/{id}/produse | Produse după categorie |
+| GET | /comenzi/{id}/articole | Articolele comenzii |
+| GET | /buchete-personalizate/{id}/componente | Componentele buchetului |
 
-## Stadiul proiectului
+### Validarea datelor
 
-Laboratorul 7.1 – Arhitectura back-end și primele endpoint-uri.
+- Denumirea produsului este obligatorie.
+- Denumirea conține minimum 2 caractere.
+- Prețul trebuie să fie numeric și minimum 0.01.
+- Stocul trebuie să fie un număr întreg nenegativ.
+- Datele invalide sunt respinse cu HTTP 400.
 
-În această etapă sunt utilizate date mock.
-Conectarea bazei de date reale va fi realizată
-în cadrul Laboratorului 7.2.
+### Gestionarea erorilor
+
+Erorile sunt gestionate printr-un handler global,
+utilizând un format JSON uniform.
+
+| Cod HTTP | Descriere |
+|---|---|
+| 200 | Operație realizată cu succes |
+| 201 | Înregistrare creată |
+| 400 | Date invalide |
+| 404 | Înregistrare inexistentă |
+| 409 | Conflict sau încălcarea unei constrângeri |
+| 500 | Eroare internă a serverului |
+
+### Filtrare, sortare și paginare
+
+API-ul permite utilizarea următorilor parametri:
+
+- page – numărul paginii;
+- limit – numărul produselor pe pagină;
+- q – căutare după denumire;
+- sort – câmpul utilizat pentru sortare;
+- order – ordinea asc sau desc;
+- categorie – filtrare după categorie.
+
+Exemple:
+
+GET /produse?page=1&limit=2
+
+GET /produse?q=Rose
+
+GET /produse?sort=denumire&order=asc
+
+GET /produse?sort=pret_lei&order=desc
+
+GET /produse?categorie=1
+
+Răspunsul paginat include lista produselor, pagina
+curentă, limita, numărul total de produse și numărul
+total de pagini.
+
+### Conectarea frontendului la API
+
+Catalogul utilizează Fetch API pentru preluarea
+produselor din baza de date.
+
+Interfața include căutare, filtrare, sortare,
+paginare și stări de încărcare și eroare.
+
+### Testarea fluxului complet
+
+1. Adăugarea produsului Royal Rose prin Postman.
+2. Primirea răspunsului HTTP 201 Created.
+3. Verificarea produsului în phpMyAdmin.
+4. Verificarea afișării produsului în catalog.
+
+Produsul adăugat:
+- ID: 10
+- Denumire: Royal Rose
+- Preț: 590 MDL
+- Stoc: 20 bucăți
+
+Testarea API-ului a fost realizată utilizând Postman.

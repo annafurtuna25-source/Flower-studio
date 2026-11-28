@@ -6,21 +6,43 @@ class ProdusController
 {
     private ProdusService $service;
 
-    public function __construct()
+    public function __construct(ProdusService $service)
     {
-        $this->service = new ProdusService();
+        $this->service = $service;
+    }
+
+    private function response($data, int $status = 200): void
+    {
+        http_response_code($status);
+
+        header('Content-Type: application/json; charset=UTF-8');
+
+        echo json_encode(
+            $data,
+            JSON_UNESCAPED_UNICODE
+        );
+    }
+
+    private function readBody(): array
+    {
+        $data = json_decode(
+            file_get_contents('php://input'),
+            true
+        );
+
+        if (!is_array($data)) {
+            throw new InvalidArgumentException(
+                'Date JSON invalide'
+            );
+        }
+
+        return $data;
     }
 
     public function index(): void
     {
-        $produse = $this->service->getAll();
-
-        http_response_code(200);
-
-        echo json_encode(
-            $produse,
-            JSON_UNESCAPED_UNICODE |
-            JSON_UNESCAPED_SLASHES
+        $this->response(
+            $this->service->getAll()
         );
     }
 
@@ -28,22 +50,70 @@ class ProdusController
     {
         $produs = $this->service->getById($id);
 
-        if ($produs === null) {
-            http_response_code(404);
-
-            echo json_encode([
+        if (!$produs) {
+            $this->response([
                 'error' => 'Produsul nu exista'
-            ]);
+            ], 404);
 
             return;
         }
 
-        http_response_code(200);
+        $this->response($produs);
+    }
 
-        echo json_encode(
-            $produs,
-            JSON_UNESCAPED_UNICODE |
-            JSON_UNESCAPED_SLASHES
-        );
+    public function store(): void
+    {
+        try {
+            $produs = $this->service->create(
+                $this->readBody()
+            );
+
+            $this->response($produs, 201);
+
+        } catch (InvalidArgumentException $e) {
+            $this->response([
+                'error' => $e->getMessage()
+            ], 400);
+        }
+    }
+
+    public function update(int $id): void
+    {
+        try {
+            $produs = $this->service->update(
+                $id,
+                $this->readBody()
+            );
+
+            if (!$produs) {
+                $this->response([
+                    'error' => 'Produsul nu exista'
+                ], 404);
+
+                return;
+            }
+
+            $this->response($produs);
+
+        } catch (InvalidArgumentException $e) {
+            $this->response([
+                'error' => $e->getMessage()
+            ], 400);
+        }
+    }
+
+    public function destroy(int $id): void
+    {
+        if (!$this->service->delete($id)) {
+            $this->response([
+                'error' => 'Produsul nu exista'
+            ], 404);
+
+            return;
+        }
+
+        $this->response([
+            'message' => 'Produsul a fost sters cu succes'
+        ]);
     }
 }
