@@ -148,3 +148,58 @@ Produsul adăugat:
 - Stoc: 20 bucăți
 
 Testarea API-ului a fost realizată utilizând Postman.
+## Autentificare, autorizare și securitate
+
+### Funcționalități implementate
+
+- Înregistrarea utilizatorilor în baza de date MySQL.
+- Autentificarea prin email și parolă.
+- Criptarea parolelor prin hashing bcrypt.
+- Gestionarea sesiunilor PHP.
+- Deconectarea utilizatorilor.
+- Autorizarea pe roluri: client și administrator.
+- Protejarea paginilor și operațiunilor administrative.
+- Afișarea datelor utilizatorului în pagina de profil.
+
+### Endpoint-uri de autentificare
+
+| Metoda | Endpoint | Descriere |
+|---|---|---|
+| POST | /backend/auth/register | Înregistrare |
+| POST | /backend/auth/login | Autentificare |
+| GET | /backend/auth/me | Datele utilizatorului autentificat |
+| POST | /backend/auth/logout | Deconectare |
+
+### Măsuri de securitate
+
+- Datele de conectare sunt gestionate prin fișierul .env.
+- Fișierul .env este exclus din Git prin .gitignore.
+- Configurarea CORS pentru originea permisă.
+- Utilizarea cookie-urilor HttpOnly și SameSite.
+- Regenerarea identificatorului sesiunii la autentificare.
+- Expirarea sesiunii după 30 de minute de inactivitate.
+- Limitarea la 5 încercări eșuate de autentificare.
+- Blocarea temporară pentru 15 minute.
+- Resetarea contorului după autentificarea reușită.
+- Eliminarea mesajelor brute ale excepțiilor din logurile ErrorHandler.
+
+### Testarea API în Postman
+
+| Scenariu | Cod HTTP |
+|---|---|
+| Înregistrare reușită | 201 Created |
+| Autentificare reușită | 200 OK |
+| Date de autentificare incorecte | 401 Unauthorized |
+| Acces administrativ din contul clientului | 403 Forbidden |
+| Email deja înregistrat | 409 Conflict |
+| Depășirea limitei de autentificare | 429 Too Many Requests |
+| Adăugarea produsului de către administrator | 201 Created |
+| Modificarea și ștergerea produsului | 200 OK |
+
+### Concluzie
+
+În cadrul laboratorului a fost implementat un sistem de
+autentificare și autorizare pentru platforma Flower Studio.
+Sistemul diferențiază accesul clienților de cel al
+administratorilor și aplică măsuri de securitate de bază
+pentru protejarea conturilor și a datelor utilizatorilor.gaa

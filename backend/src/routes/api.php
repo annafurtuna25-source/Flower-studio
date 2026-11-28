@@ -5,23 +5,26 @@ require_once __DIR__ . '/../repositories/CrudRepository.php';
 require_once __DIR__ . '/../utils/ErrorHandler.php';
 require_once __DIR__ . '/../repositories/ProductQueryRepository.php';
 
+// Autentificare si autorizare
+require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../controllers/AuthController.php';
+require_once __DIR__ . '/../services/AuthService.php';
+require_once __DIR__ . '/../repositories/UserRepository.php';
+require_once __DIR__ . '/../middleware/AuthMiddleware.php';
+
 function apiResponse($data, int $status = 200): void
 {
     if ($status >= 400) {
-
         ErrorHandler::send(
             $status,
             $data['error'] ?? 'A aparut o eroare'
         );
-
         return;
     }
 
     http_response_code($status);
 
-    header(
-        'Content-Type: application/json; charset=UTF-8'
-    );
+    header('Content-Type: application/json; charset=UTF-8');
 
     echo json_encode(
         $data,
@@ -51,21 +54,17 @@ function handleRequest(string $method, string $path): void
         );
 
         if (!$localRequest) {
-
             ErrorHandler::send(
                 403,
                 'API disponibil momentan doar local'
             );
-
             return;
         }
 
         // Health Check
 
         if ($uri === 'health' && $method === 'GET') {
-
             apiResponse(['status' => 'ok']);
-
             return;
         }
 
@@ -76,15 +75,90 @@ function handleRequest(string $method, string $path): void
             apiResponse([
                 'name' => 'Flower Studio API',
                 'status' => 'online',
-                'entities' => array_keys($entities)
+                'entities' => array_keys($entities),
+                'auth' => [
+                    'POST /auth/register',
+                    'POST /auth/login',
+                    'GET /auth/me',
+                    'POST /auth/logout'
+                ]
             ]);
 
             return;
         }
 
-        $entity = $segments[0] ?? '';
+        // =====================================
+        // AUTENTIFICARE SI INREGISTRARE
+        // =====================================
 
-        // Verificarea entitatii
+        if (($segments[0] ?? '') === 'auth') {
+
+            $authRoutes = [
+                'auth/register' => 'POST',
+                'auth/login' => 'POST',
+                'auth/me' => 'GET',
+                'auth/logout' => 'POST'
+            ];
+
+            if (!isset($authRoutes[$uri])) {
+
+                ErrorHandler::send(
+                    404,
+                    'Endpoint-ul de autentificare nu exista'
+                );
+
+                return;
+            }
+
+            if ($method !== $authRoutes[$uri]) {
+
+                ErrorHandler::send(
+                    405,
+                    'Metoda HTTP nu este permisa'
+                );
+
+                return;
+            }
+
+            $pdo = getConnection();
+
+            $userRepository = new UserRepository($pdo);
+
+            $authService = new AuthService(
+                $userRepository
+            );
+
+            $authController = new AuthController(
+                $authService
+            );
+
+            switch ($uri) {
+
+                case 'auth/register':
+                    $authController->register();
+                    break;
+
+                case 'auth/login':
+                    $authController->login();
+                    break;
+
+                case 'auth/me':
+                    $authController->me();
+                    break;
+
+                case 'auth/logout':
+                    $authController->logout();
+                    break;
+            }
+
+            return;
+        }
+
+        // =====================================
+        // ENDPOINT-URI CRUD
+        // =====================================
+
+        $entity = $segments[0] ?? '';
 
         if (!isset($entities[$entity])) {
 
@@ -96,20 +170,104 @@ function handleRequest(string $method, string $path): void
             return;
         }
 
-        // Utilizatorii sunt creati prin inregistrare
+        // =====================================
+        // AUTORIZARE PE ROLURI - PASUL 4
+        // =====================================
 
-        if ($entity === 'utilizatori' && $method === 'POST') {
+        // Entitati care pot fi citite public
+
+        $publicEntities = [
+            'produse',
+            'categorii',
+            'flori',
+            'ambalaje',
+            'panglici',
+            'accesorii',
+            'promotii',
+            'componente-produse'
+        ];
+
+        // Operatii care necesita rolul admin
+
+        $adminMethods = [
+            'POST',
+            'PUT',
+            'PATCH',
+            'DELETE'
+        ];
+
+        $requiresAdmin =
+            in_array($method, $adminMethods, true) ||
+            !in_array($entity, $publicEntities, true);
+
+        // Verificarea relatiilor publice
+
+        if ($method === 'GET' && count($segments) === 3) {
+
+            $publicRelations = [
+                'categorii/produse',
+                'produse/componente'
+            ];
+
+            $relationKey =
+                $entity . '/' . $segments[2];
+
+            if (!in_array(
+                $relationKey,
+                $publicRelations,
+                true
+            )) {
+                $requiresAdmin = true;
+            }
+        }
+
+        // Verificarea autentificarii si a rolului
+
+        if ($requiresAdmin) {
+
+            try {
+
+                AuthMiddleware::requireAdmin(
+                    getConnection()
+                );
+
+            } catch (RuntimeException $e) {
+
+                $status = (int) $e->getCode();
+
+                if ($status === 401 || $status === 403) {
+
+                    ErrorHandler::send(
+                        $status,
+                        $e->getMessage()
+                    );
+
+                    return;
+                }
+
+                throw $e;
+            }
+        }
+
+        // Protejarea datelor utilizatorilor.
+        // Profilul propriu este disponibil prin auth/me.
+        // CRUD generic este dezactivat pana la
+        // implementarea unui controller dedicat.
+
+        if ($entity === 'utilizatori') {
 
             ErrorHandler::send(
                 405,
-                'Folositi modulul de inregistrare'
+                'Folositi modulul dedicat utilizatorilor'
             );
 
             return;
         }
 
+        // =====================================
         // GET /entitate
         // POST /entitate
+        // =====================================
 
         if (count($segments) === 1) {
 
@@ -119,30 +277,36 @@ function handleRequest(string $method, string $path): void
 
             switch ($method) {
 
-case 'GET':
+                case 'GET':
 
-    if ($entity === 'produse' && !empty($_GET)) {
+                    if (
+                        $entity === 'produse' &&
+                        !empty($_GET)
+                    ) {
 
-        $repository = new ProductQueryRepository();
+                        $repository =
+                            new ProductQueryRepository();
 
-        apiResponse(
-            $repository->getProducts($_GET),
-            200
-        );
+                        apiResponse(
+                            $repository->getProducts($_GET),
+                            200
+                        );
 
-    } else {
+                    } else {
 
-        $controller->index();
+                        $controller->index();
+                    }
 
-    }
-
-    break;
+                    break;
 
                 case 'POST':
+
                     $controller->store();
+
                     break;
 
                 default:
+
                     ErrorHandler::send(
                         405,
                         'Metoda HTTP nu este permisa'
@@ -169,7 +333,9 @@ case 'GET':
 
         $id = (int) $segments[1];
 
-        // Endpoint-uri relationale
+        // =====================================
+        // ENDPOINT-URI RELATIONALE
+        // =====================================
 
         if (count($segments) === 3 && $method === 'GET') {
 
@@ -183,7 +349,6 @@ case 'GET':
                         'entity' => 'produse',
                         'field' => 'id_categorie'
                     ]
-
                 ],
 
                 'comenzi' => [
@@ -197,7 +362,6 @@ case 'GET':
                         'entity' => 'livrari',
                         'field' => 'id_comanda'
                     ]
-
                 ],
 
                 'produse' => [
@@ -211,7 +375,6 @@ case 'GET':
                         'entity' => 'recenzii',
                         'field' => 'id_produs'
                     ]
-
                 ],
 
                 'buchete-personalizate' => [
@@ -225,7 +388,6 @@ case 'GET':
                         'entity' => 'accesorii-buchete',
                         'field' => 'id_buchet'
                     ]
-
                 ],
 
                 'utilizatori' => [
@@ -239,7 +401,6 @@ case 'GET':
                         'entity' => 'favorite',
                         'field' => 'id_utilizator'
                     ]
-
                 ],
 
                 'cosuri' => [
@@ -248,7 +409,6 @@ case 'GET':
                         'entity' => 'articole-cos',
                         'field' => 'id_cos'
                     ]
-
                 ],
 
                 'furnizori' => [
@@ -257,7 +417,6 @@ case 'GET':
                         'entity' => 'flori',
                         'field' => 'id_furnizor'
                     ]
-
                 ]
             ];
 
@@ -299,7 +458,9 @@ case 'GET':
             return;
         }
 
-        // Operatii CRUD dupa ID
+        // =====================================
+        // OPERATII CRUD DUPA ID
+        // =====================================
 
         if (count($segments) === 2) {
 
@@ -310,19 +471,26 @@ case 'GET':
             switch ($method) {
 
                 case 'GET':
+
                     $controller->show($id);
+
                     break;
 
                 case 'PUT':
                 case 'PATCH':
+
                     $controller->update($id);
+
                     break;
 
                 case 'DELETE':
+
                     $controller->destroy($id);
+
                     break;
 
                 default:
+
                     ErrorHandler::send(
                         405,
                         'Metoda HTTP nu este permisa'

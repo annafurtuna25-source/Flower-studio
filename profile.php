@@ -1,10 +1,52 @@
+<?php
+
+require_once __DIR__ . '/backend/src/config/database.php';
+require_once __DIR__ . '/backend/src/middleware/AuthMiddleware.php';
+
+// Verificarea autentificarii
+
+try {
+
+    $profileUser = AuthMiddleware::requireAuth(
+        getConnection()
+    );
+
+} catch (RuntimeException $e) {
+
+    if ((int) $e->getCode() === 401) {
+
+        header('Location: login.php');
+        exit;
+
+    }
+
+    throw $e;
+}
+
+header('Cache-Control: no-store');
+
+// Protejarea datelor afisate
+
+function profileEscape($value): string
+{
+    return htmlspecialchars(
+        (string) ($value ?? ''),
+        ENT_QUOTES,
+        'UTF-8'
+    );
+}
+
+?>
+
 <!DOCTYPE html>
 <html lang="ro">
 
 <head>
 
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
 
     <title>Profilul meu - Flower Studio</title>
 
@@ -95,6 +137,10 @@
             background: #DCE6D7;
         }
 
+        .profile-menu button:hover {
+            background: #F8F3ED;
+        }
+
         .profile-section {
             display: none;
         }
@@ -134,19 +180,12 @@
             color: #435640;
         }
 
-        .form-group input.invalid {
-            border-color: #B84040;
-        }
-
-        .error {
-            color: #B84040;
-            font-size: 13px;
-            display: block;
-            margin-top: 6px;
-            min-height: 16px;
+        .form-group input[readonly] {
+            cursor: default;
         }
 
         .save-btn {
+            display: inline-block;
             background: #435640;
             color: white;
             border: none;
@@ -154,14 +193,15 @@
             border-radius: 5px;
             cursor: pointer;
             font-family: Georgia, serif;
+            text-decoration: none;
         }
 
-        .success-message {
-            color: #435640;
+        .profile-info {
             background: #DCE6D7;
             padding: 15px;
             border-radius: 5px;
             margin-top: 20px;
+            line-height: 1.6;
         }
 
         .profile-table {
@@ -178,6 +218,17 @@
 
         .profile-table th {
             background: #DCE6D7;
+        }
+
+        #logoutButton {
+            color: #B84040;
+            border-top: 1px solid #ddd;
+            margin-top: 15px;
+        }
+
+        #logoutError {
+            color: #B84040;
+            font-size: 13px;
         }
 
         @media (max-width: 750px) {
@@ -217,23 +268,69 @@
 
         <div class="profile-avatar">♙</div>
 
-        <h2 id="profileName">Maria Popescu</h2>
+        <h2 id="profileName">
 
-        <p>Client Flower Studio</p>
+            <?= profileEscape($profileUser['prenume']) ?>
+
+            <?= profileEscape($profileUser['nume']) ?>
+
+        </h2>
+
+        <p>
+
+            <?= $profileUser['rol'] === 'admin'
+                ? 'Administrator Flower Studio'
+                : 'Client Flower Studio' ?>
+
+        </p>
 
         <div class="profile-menu">
 
-            <button class="active" data-tab="date">
+            <button type="button"
+                    class="active"
+                    data-tab="date">
+
                 Date personale
+
             </button>
 
-            <button data-tab="istoric">
+            <button type="button"
+                    data-tab="istoric">
+
                 Comenzile mele
+
             </button>
 
-            <button data-tab="favorite">
+            <button type="button"
+                    data-tab="favorite">
+
                 Favorite
+
             </button>
+
+            <!-- Buton disponibil doar administratorului -->
+
+            <?php if ($profileUser['rol'] === 'admin'): ?>
+
+                <button type="button"
+                        onclick="window.location.href='admin.php'">
+
+                    Panou administrativ
+
+                </button>
+
+            <?php endif; ?>
+
+            <!-- Deconectare -->
+
+            <button type="button"
+                    id="logoutButton">
+
+                Deconectare
+
+            </button>
+
+            <p id="logoutError" role="alert"></p>
 
         </div>
 
@@ -243,7 +340,8 @@
 
         <!-- DATE PERSONALE -->
 
-        <section id="date" class="profile-section active">
+        <section id="date"
+                 class="profile-section active">
 
             <h2>Date personale</h2>
 
@@ -252,51 +350,109 @@
                 <div class="form-grid">
 
                     <div class="form-group">
-                        <label for="prenume">Prenume</label>
-                        <input type="text" id="prenume" value="Maria">
-                        <small class="error"></small>
+
+                        <label for="prenume">
+                            Prenume
+                        </label>
+
+                        <input type="text"
+                               id="prenume"
+                               value="<?= profileEscape($profileUser['prenume']) ?>"
+                               readonly>
+
                     </div>
 
                     <div class="form-group">
-                        <label for="nume">Nume</label>
-                        <input type="text" id="nume" value="Popescu">
-                        <small class="error"></small>
+
+                        <label for="nume">
+                            Nume
+                        </label>
+
+                        <input type="text"
+                               id="nume"
+                               value="<?= profileEscape($profileUser['nume']) ?>"
+                               readonly>
+
                     </div>
 
                     <div class="form-group">
-                        <label for="email">E-mail</label>
-                        <input type="email" id="email" value="maria@example.com">
-                        <small class="error"></small>
+
+                        <label for="email">
+                            E-mail
+                        </label>
+
+                        <input type="email"
+                               id="email"
+                               value="<?= profileEscape($profileUser['email']) ?>"
+                               readonly>
+
                     </div>
 
                     <div class="form-group">
-                        <label for="telefon">Telefon</label>
-                        <input type="tel" id="telefon" placeholder="+373 XX XXX XXX">
-                        <small class="error"></small>
+
+                        <label for="telefon">
+                            Telefon
+                        </label>
+
+                        <input type="tel"
+                               id="telefon"
+                               value="<?= profileEscape($profileUser['telefon']) ?>"
+                               readonly>
+
                     </div>
 
                 </div>
 
                 <div class="form-group">
 
-                    <label for="adresa">Adresa de livrare</label>
+                    <label for="adresa">
+                        Adresa de livrare
+                    </label>
 
                     <input type="text"
                            id="adresa"
-                           value="Cahul, Republica Moldova">
-
-                    <small class="error"></small>
+                           value="<?= profileEscape($profileUser['adresa']) ?>"
+                           placeholder="Adresa nu a fost completată"
+                           readonly>
 
                 </div>
 
-                <button type="submit" class="save-btn">
-                    Salvează modificările
-                </button>
+                <div class="form-grid">
 
-                <div id="successMessage"
-                     class="success-message"
-                     hidden>
-                    Datele au fost validate și actualizate demonstrativ.
+                    <div class="form-group">
+
+                        <label>Tipul contului</label>
+
+                        <input type="text"
+                               value="<?= $profileUser['rol'] === 'admin'
+                                   ? 'Administrator'
+                                   : 'Client' ?>"
+                               readonly>
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label>Starea contului</label>
+
+                        <input type="text"
+                               value="<?= (int) $profileUser['activ'] === 1
+                                   ? 'Activ'
+                                   : 'Inactiv' ?>"
+                               readonly>
+
+                    </div>
+
+                </div>
+
+                <div class="profile-info">
+
+                    Datele sunt preluate din contul tău
+                    Flower Studio.
+
+                    Editarea datelor personale va fi
+                    disponibilă ulterior.
+
                 </div>
 
             </form>
@@ -305,51 +461,69 @@
 
         <!-- COMENZILE MELE -->
 
-        <section id="istoric" class="profile-section">
+        <section id="istoric"
+                 class="profile-section">
 
             <h2>Comenzile mele</h2>
 
             <table class="profile-table">
 
                 <thead>
+
                     <tr>
                         <th>Comandă</th>
                         <th>Produs</th>
                         <th>Total</th>
                         <th>Status</th>
                     </tr>
+
                 </thead>
 
                 <tbody>
-                    <tr>
-                        <td>#001</td>
-                        <td>Rose Elegance</td>
-                        <td>650 MDL</td>
-                        <td>Livrată</td>
-                    </tr>
 
                     <tr>
-                        <td>#004</td>
-                        <td>Buchet personalizat</td>
-                        <td>800 MDL</td>
-                        <td>În pregătire</td>
+
+                        <td colspan="4">
+
+                            Istoricul comenzilor nu este
+                            încă conectat.
+
+                        </td>
+
                     </tr>
+
                 </tbody>
 
             </table>
+
+            <br>
+
+            <a href="catalog.php" class="save-btn">
+
+                Descoperă catalogul
+
+            </a>
 
         </section>
 
         <!-- FAVORITE -->
 
-        <section id="favorite" class="profile-section">
+        <section id="favorite"
+                 class="profile-section">
 
             <h2>Produse favorite</h2>
 
-            <p>Momentan nu ai produse adăugate la favorite.</p>
+            <p>
+
+                Funcționalitatea produselor favorite
+                nu este încă conectată.
+
+            </p>
 
             <a href="catalog.php" class="save-btn">
+
                 Descoperă colecția
+
             </a>
 
         </section>
@@ -362,19 +536,28 @@
 
 <script>
 
-    const tabs = document.querySelectorAll('.profile-menu button');
+    // Navigarea intre sectiunile profilului
+
+    const tabs = document.querySelectorAll(
+        '.profile-menu button[data-tab]'
+    );
 
     tabs.forEach(button => {
 
         button.addEventListener('click', () => {
 
             tabs.forEach(tab => {
+
                 tab.classList.remove('active');
+
             });
 
-            document.querySelectorAll('.profile-section').forEach(section => {
-                section.classList.remove('active');
-            });
+            document.querySelectorAll('.profile-section')
+                .forEach(section => {
+
+                    section.classList.remove('active');
+
+                });
 
             button.classList.add('active');
 
@@ -386,92 +569,65 @@
 
     });
 
-    const form = document.getElementById('profileForm');
+    // Prevenirea trimiterii formularului
 
-    function validateField(id, condition, message) {
+    document.getElementById('profileForm')
+        .addEventListener('submit', event => {
 
-        const input = document.getElementById(id);
-        const error = input.parentElement.querySelector('.error');
-
-        input.classList.toggle('invalid', !condition);
-
-        error.textContent = condition ? '' : message;
-
-        return condition;
-
-    }
-
-    function validateForm() {
-
-        const prenume = document.getElementById('prenume').value.trim();
-        const nume = document.getElementById('nume').value.trim();
-        const email = document.getElementById('email').value.trim();
-        const telefon = document.getElementById('telefon').value.trim();
-        const adresa = document.getElementById('adresa').value.trim();
-
-        const validari = [
-
-            validateField(
-                'prenume',
-                prenume.length >= 2,
-                'Introdu un prenume valid.'
-            ),
-
-            validateField(
-                'nume',
-                nume.length >= 2,
-                'Introdu un nume valid.'
-            ),
-
-            validateField(
-                'email',
-                /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email),
-                'Adresa de e-mail este invalidă.'
-            ),
-
-            validateField(
-                'telefon',
-                /^(\+373|0)\d{8}$/.test(telefon.replace(/\s/g, '')),
-                'Introdu un număr de telefon valid.'
-            ),
-
-            validateField(
-                'adresa',
-                adresa.length >= 5,
-                'Introdu adresa de livrare.'
-            )
-
-        ];
-
-        return validari.every(Boolean);
-
-    }
-
-    form.querySelectorAll('input').forEach(input => {
-
-        input.addEventListener('input', () => {
-
-            document.getElementById('successMessage').hidden = true;
-
-            validateForm();
+            event.preventDefault();
 
         });
 
-    });
+    // Deconectarea utilizatorului
 
-    form.addEventListener('submit', event => {
+    const logoutButton =
+        document.getElementById('logoutButton');
 
-        event.preventDefault();
+    const logoutError =
+        document.getElementById('logoutError');
 
-        const valid = validateForm();
+    logoutButton.addEventListener('click', async () => {
 
-        document.getElementById('successMessage').hidden = !valid;
+        logoutButton.disabled = true;
 
-        if (valid) {
+        logoutButton.textContent = 'Se deconectează...';
 
-            document.getElementById('profileName').textContent =
-                document.getElementById('prenume').value.trim() + ' ' +
-                document.getElementById('nume').value.trim();
+        logoutError.textContent = '';
+
+        try {
+
+            const response = await fetch(
+
+                '/Flower-studio/backend/auth/logout',
+
+                {
+                    method: 'POST',
+                    credentials: 'same-origin'
+                }
+
+            );
+
+            if (response.ok) {
+
+                window.location.replace('login.php');
+
+            } else {
+
+                logoutError.textContent =
+                    'Deconectarea a eșuat.';
+
+            }
+
+        } catch (error) {
+
+            logoutError.textContent =
+                'Eroare de conexiune cu serverul.';
+
+        } finally {
+
+            logoutButton.disabled = false;
+
+            logoutButton.textContent = 'Deconectare';
 
         }
 
@@ -480,4 +636,5 @@
 </script>
 
 </body>
+
 </html>
